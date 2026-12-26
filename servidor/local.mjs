@@ -1,0 +1,7 @@
+// Entrada para Node (pruebas, Render u otro servidor): sirve la API y las pantallas.
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import postgres from 'postgres'; import { crearApi } from './api.js';
+const url = process.env.DATABASE_URL, api = crearApi(postgres(url, { max: 5, prepare: false, ssl: /localhost|127\.|host=/.test(url) ? false : 'require' })), W = path.resolve(process.env.WEB || 'web'), T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+http.createServer(async (q, s) => { const u = new URL(q.url, 'http://x');
+  if (u.pathname === '/api') { const p = []; let n = 0; for await (const c of q) { n += c.length; if (n > 3e6) { s.writeHead(413).end(); return; } p.push(c); } const r = await api(new Request(u, { method: q.method, headers: q.headers, body: q.method === 'POST' ? Buffer.concat(p) : undefined })); s.writeHead(r.status, Object.fromEntries(r.headers)); s.end(Buffer.from(await r.arrayBuffer())); return; }
+  const f = path.join(W, path.normalize(u.pathname === '/' ? '/index.html' : u.pathname)); if (!f.startsWith(W + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { s.writeHead(404).end(); return; } s.writeHead(200, { 'Content-Type': T[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }); fs.createReadStream(f).pipe(s);
+}).listen(process.env.PORT || 4200, () => console.log('listo'));

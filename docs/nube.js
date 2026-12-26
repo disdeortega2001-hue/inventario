@@ -1,0 +1,49 @@
+/* Conexión con el servidor propio: usuario y contraseña, sin cuentas de terceros. */
+import * as M from './motor.js';
+import { dePlantilla } from './escena.js';
+import { API } from './config.js';
+export const S = { cfg: null, prods: {}, libro: null, arch: {}, ordenes: [], conteos: [], yo: '', puede: true, costos: true, propio: true, listo: false, D: null, nombres: {}, archivos: true, fuera: null, bajar: { save: async ({ filename, data }) => { const a = document.createElement('a'), u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.href = u; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); } } };
+let docs = {}, v = 0, cb = () => {}, reloj, pidiendo = null, tk = null, visita = null, completo = false, vuelta = 0;
+const mem = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, x) => { try { x == null ? localStorage.removeItem(k) : localStorage.setItem(k, x); } catch { /* sin almacenamiento */ } } };
+async function pedir(a, d = {}) {
+  let r; try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tk ? { Authorization: `Bearer ${tk}` } : {}), ...(visita ? { 'x-empresa': visita } : {}) }, body: JSON.stringify({ a, ...d }) }); } catch { throw new Error('No hay conexión. No se guardó nada; revisa tu internet e intenta de nuevo.'); }
+  const j = await r.json().catch(() => ({})); if (r.status === 401 && tk && a !== 'entrar') { olvidar(); fuera('entrar'); } if (!r.ok) { const e = new Error(j.error || 'No se pudo completar.'); e.estado = r.status; throw e; } return j.r;
+}
+function olvidar() { tk = null; visita = null; mem.set('sesion', null); mem.set('visita', null); }
+function limpiar() { docs = {}; v = 0; completo = false; vuelta++; Object.assign(S, { listo: false, cfg: null, libro: null, prods: {}, arch: {}, ordenes: [], conteos: [], nombres: {}, D: null }); }
+function fuera(q) { clearTimeout(reloj); limpiar(); S.fuera = q; cb(); }
+export async function traer(todo = false) {
+  while (pidiendo) await pidiendo; const mia = vuelta;
+  pidiendo = (async () => { const r = await pedir('ver', { desde: todo ? 0 : v, todo }); if (mia !== vuelta) return; const cambio = !S.listo || r.v !== v || r.docs.length || JSON.stringify(r.nombres) !== JSON.stringify(S.nombres); if (todo) completo = true; v = r.v; for (const [k, d] of r.docs) d === null ? delete docs[k] : (docs[k] = d); Object.assign(S, { yo: r.yo.id, yoNombre: r.yo.nombre, costos: r.yo.rol === 'admin', dueno: r.yo.dueno && !visita, visita: r.yo.dueno && visita, nombres: r.nombres, fuera: null }); if (r.yo.dueno && !visita) S.propia = r.yo.empresa; if (cambio) armar(); })();
+  try { await pidiendo; } finally { pidiendo = null; }
+}
+const grupo = (p) => Object.entries(docs).filter(([k]) => k.startsWith(`${p}/`)).map(([k, d]) => [k.slice(p.length + 1), d]);
+export const movs = () => { const m = new Map(); for (const [, a] of grupo('archivo').sort((a, b) => (a[0] < b[0] ? -1 : 1))) for (const x of a.m) m.set(x.i, x); for (const x of S.libro?.m || []) m.set(x.i, x); return [...m.values()].sort((a, b) => a.i - b.i); };
+function armar() {
+  S.cfg = docs['config/empresa']; S.libro = docs['libro/actual'] || M.libroNuevo(); S.prods = Object.fromEntries(grupo('productos')); S.arch = Object.fromEntries(grupo('archivo'));
+  S.ordenes = grupo('ordenes').map(([id, d]) => ({ id, ...d, est: d.estado })).sort((a, b) => b.num - a.num); S.conteos = grupo('conteos').map(([id, d]) => ({ id, ...structuredClone(d) })).sort((a, b) => b.num - a.num);
+  const ms = movs(), camino = {}, recibidas = {}; for (const m of ms) if (m.oc && !m.an) recibidas[m.oc] = m.f; for (const o of S.ordenes) if (o.est === 'pedida' || o.est === 'borrador') for (const l of o.lineas) camino[l.p] = (camino[l.p] || 0) + l.q; for (const o of S.ordenes) if (o.est === 'recibida') recibidas[o.id] ??= o.f;
+  S.D = { movs: ms, recibidas, ...M.analizar({ prods: S.prods, ex: S.libro.ex, movs: ms, cfg: S.cfg, enCamino: camino }) }; S.listo = true; cb();
+}
+const latir = () => { clearTimeout(reloj); reloj = setTimeout(async () => { if (!document.hidden && tk && S.listo) await traer().catch(() => {}); latir(); }, 10000); };
+const hacer = async (a, d) => { const r = await pedir(a, d); await traer().catch(() => {}); return r; };
+export const operar = (op) => hacer('operar', { op }), anularMovs = (id, ids, mo) => hacer('anular', { id, ids, mo }), guardarProductos = (lista, id) => hacer('productos', { lista, id }), moverA = (p, ubi) => hacer('mover', { p, ubi });
+export async function editarCfg(fn) { for (let i = 0; i < 4; i++) { const c = structuredClone(S.cfg), n = fn(c) || c; try { return await hacer('config', { cfg: n, rev: S.cfg.rev || 0 }); } catch (e) { if (e.message !== 'REINTENTAR') throw e; await traer(); } } throw new Error('Otra persona está cambiando la configuración. Intenta de nuevo.'); }
+export const guardarDoc = (ruta, datos) => hacer('doc', { ruta, datos, modo: 'poner' }); const filas = {};
+export const cambiarDoc = (ruta, datos) => (filas[ruta] = (filas[ruta] || Promise.resolve()).catch(() => {}).then(() => hacer('doc', { ruta, datos, modo: 'cambiar' })));
+export const historial = async () => { if (!completo && S.libro.k > Object.keys(S.arch).length) await traer(true); return movs(); };
+export const empezar = (n, m, pl) => hacer('empezar', { cfg: CFG(n, m, pl) }), usuarios = () => pedir('usuarios'), usuario = (d) => hacer('usuario', d), clientes = () => pedir('clientes'), cliente = (d) => pedir('cliente', d), cambiarClave = (actual, nueva) => pedir('clave', { actual, nueva });
+export const urlFoto = (id) => `${API}?foto=${id}`;
+export const subir = async (b) => { const datos = await new Promise((ok, mal) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => mal(new Error('No se pudo leer la imagen.')); f.readAsDataURL(b); }); return (await pedir('foto', { datos })).id; };
+export const respaldo = async () => { await historial(); return { version: 2, fecha: new Date().toISOString(), datos: docs }; };
+export const nombres = async () => false;
+export const CFG = (nombre, moneda, pl) => ({ nombre, moneda, prefijo: 'PRD', aviso: 15, cobertura: 30, ejemplo: false, color: 'pino', negocio: pl, logo: '', cats: [{ id: 'c1', n: 'General', c: 0 }], unis: [{ id: 'und', n: 'und', f: false }, { id: 'kg', n: 'kg', f: true }, { id: 'l', n: 'L', f: true }, { id: 'm', n: 'm', f: true }, { id: 'caja', n: 'caja', f: false }], provs: [], mots: { entrada: ['Devolución de cliente', 'Donación', 'Otra entrada'], salida: ['Venta', 'Consumo interno', 'Entrega', 'Devolución a proveedor'], merma: ['Dañado', 'Vencido', 'Robo o pérdida'], ajuste: ['Diferencia de conteo', 'Error de registro'] }, planos: [dePlantilla(pl)] });
+async function sesion(t) { tk = t; visita = null; mem.set('sesion', t); mem.set('visita', null); limpiar(); S.fuera = null; await traer(); latir(); }
+export const entrar = async (usuario, clave) => sesion((await pedir('entrar', { usuario, clave })).token), activar = async (d) => sesion((await pedir('activar', d)).token);
+export async function salir() { try { await pedir('salir'); } catch { /* se cierra igual aquí */ } olvidar(); fuera('entrar'); }
+export async function visitar(e) { visita = e; mem.set('visita', e); limpiar(); location.hash = 'inicio'; await traer(); }
+export async function conectar(f, alFallar) {
+  cb = f; tk = mem.get('sesion'); visita = mem.get('visita');
+  try { if (tk) { await traer(); latir(); } else fuera((await pedir('estado')).configurado ? 'entrar' : 'activar'); } catch (e) { if (S.fuera) return; if (e.estado === 404 || e.estado === 403) { olvidar(); return fuera('entrar'); } alFallar(e.message, true); setTimeout(() => conectar(f, alFallar), 5000); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && tk && S.listo) traer().catch(() => {}); });
+}
