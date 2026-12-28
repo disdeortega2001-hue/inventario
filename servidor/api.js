@@ -71,6 +71,17 @@ export function crearApi(sql) {
       if (!u || !ok) { if (u) await sql`update inventario.usuarios set fallos = case when fallos >= 7 then 0 else fallos + 1 end, bloqueado = case when fallos >= 7 then now() + interval '10 minutes' end where id = ${u.id}`; falla('Usuario o contraseña incorrectos.', 401); }
       if (!u.activa) falla('El acceso de esta empresa está suspendido.', 403); await sql`update inventario.usuarios set fallos = 0, bloqueado = null where id = ${u.id}`; return sesion(u);
     }],
+    recuperar: [null, async (_, d) => {
+      const cl = claveOk(d.nueva), cod = sha(String(d.codigo || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+      const r = await sql.begin(async (t) => {
+        const [u] = await t`select u.*, e.activa, r.codigo, r.vence from inventario.usuarios u join inventario.empresas e on e.id = u.empresa_id left join inventario.recuperacion r on r.usuario_id = u.id where lower(u.usuario) = lower(${String(d.usuario || '').trim()}) and u.activo for update of u`;
+        if (u?.bloqueado > new Date()) return { mal: 'Demasiados intentos. Espera 10 minutos.', s: 429 };
+        if (!u || !u.activa || u.codigo !== cod || (u.vence && u.vence < new Date())) { if (u) await t`update inventario.usuarios set fallos = case when fallos >= 7 then 0 else fallos + 1 end, bloqueado = case when fallos >= 7 then now() + interval '10 minutes' end where id = ${u.id}`; return { mal: 'El usuario o el código no son correctos, o el código ya se usó.', s: 403 }; }
+        await t`update inventario.usuarios set clave = ${cl}, fallos = 0, bloqueado = null where id = ${u.id}`; await t`delete from inventario.recuperacion where usuario_id = ${u.id}`; await t`delete from inventario.sesiones where usuario_id = ${u.id}`; return { u };
+      });
+      if (r.mal) falla(r.mal, r.s); return sesion(r.u);
+    }],
+    codigo: ['todos', async (y, d) => { const [u] = await sql`select clave from inventario.usuarios where id = ${y.id}`; if (!coincide(String(d.actual || '').slice(0, 100), u.clave)) falla('La contraseña actual no coincide.'); const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', b = randomBytes(64); let c = ''; for (const x of b) if (x < 248 && c.length < 12) c += A[x % 31]; await sql`insert into inventario.recuperacion values (${y.id}, ${sha(c)}, null) on conflict (usuario_id) do update set codigo = excluded.codigo, vence = null`; return { codigo: c.match(/.{4}/g).join('-') }; }],
     salir: ['todos', async (y) => { await sql`delete from inventario.sesiones where token = ${y.token}`; }],
     clave: ['todos', async (y, d) => { const [u] = await sql`select clave from inventario.usuarios where id = ${y.id}`; if (!coincide(String(d.actual || '').slice(0, 100), u.clave)) falla('La contraseña actual no coincide.'); await sql`update inventario.usuarios set clave = ${claveOk(d.nueva)} where id = ${y.id}`; await sql`delete from inventario.sesiones where usuario_id = ${y.id} and token <> ${y.token}`; }],
     ver: ['todos', async (y, d) => ({ yo: { id: y.id, nombre: y.nombre, rol: y.rol, dueno: y.dueno, empresa: y.empresa }, nombres: Object.fromEntries((await sql`select id, nombre from inventario.usuarios where empresa_id = ${y.empresa} or dueno`).map((u) => [u.id, u.nombre])), ...(await novedades(y.empresa, Number(d.desde) || 0, y.rol, d.todo === true)) })],

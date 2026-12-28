@@ -30,3 +30,9 @@ create table if not exists inventario.activacion (uno boolean primary key defaul
 alter table inventario.empresas enable row level security; alter table inventario.usuarios enable row level security;
 alter table inventario.sesiones enable row level security; alter table inventario.docs enable row level security;
 alter table inventario.fotos enable row level security; alter table inventario.activacion enable row level security;
+
+-- Códigos para recuperar la contraseña: se guardan cifrados y sirven una sola vez.
+create table if not exists inventario.recuperacion (
+  usuario_id uuid primary key references inventario.usuarios(id) on delete cascade, codigo text not null, vence timestamptz
+);
+alter table inventario.recuperacion enable row level security;

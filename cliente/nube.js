@@ -7,7 +7,7 @@ let docs = {}, v = 0, cb = () => {}, reloj, pidiendo = null, tk = null, visita =
 const mem = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, x) => { try { x == null ? localStorage.removeItem(k) : localStorage.setItem(k, x); } catch { /* sin almacenamiento */ } } };
 async function pedir(a, d = {}) {
   let r; try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tk ? { Authorization: `Bearer ${tk}` } : {}), ...(visita ? { 'x-empresa': visita } : {}) }, body: JSON.stringify({ a, ...d }) }); } catch { throw new Error('No hay conexión. No se guardó nada; revisa tu internet e intenta de nuevo.'); }
-  const j = await r.json().catch(() => ({})); if (r.status === 401 && tk && a !== 'entrar') { olvidar(); fuera('entrar'); } if (!r.ok) { const e = new Error(j.error || 'No se pudo completar.'); e.estado = r.status; throw e; } return j.r;
+  const j = await r.json().catch(() => ({})); if (r.status === 401 && tk && a !== 'entrar' && a !== 'recuperar') { olvidar(); fuera('entrar'); } if (!r.ok) { const e = new Error(j.error || 'No se pudo completar.'); e.estado = r.status; throw e; } return j.r;
 }
 function olvidar() { tk = null; visita = null; mem.set('sesion', null); mem.set('visita', null); }
 function limpiar() { docs = {}; v = 0; completo = false; vuelta++; Object.assign(S, { listo: false, cfg: null, libro: null, prods: {}, arch: {}, ordenes: [], conteos: [], nombres: {}, D: null }); }
@@ -40,6 +40,7 @@ export const nombres = async () => false;
 export const CFG = (nombre, moneda, pl) => ({ nombre, moneda, prefijo: 'PRD', aviso: 15, cobertura: 30, ejemplo: false, color: 'pino', negocio: pl, logo: '', cats: [{ id: 'c1', n: 'General', c: 0 }], unis: [{ id: 'und', n: 'und', f: false }, { id: 'kg', n: 'kg', f: true }, { id: 'l', n: 'L', f: true }, { id: 'm', n: 'm', f: true }, { id: 'caja', n: 'caja', f: false }], provs: [], mots: { entrada: ['Devolución de cliente', 'Donación', 'Otra entrada'], salida: ['Venta', 'Consumo interno', 'Entrega', 'Devolución a proveedor'], merma: ['Dañado', 'Vencido', 'Robo o pérdida'], ajuste: ['Diferencia de conteo', 'Error de registro'] }, planos: [dePlantilla(pl)] });
 async function sesion(t) { tk = t; visita = null; mem.set('sesion', t); mem.set('visita', null); limpiar(); S.fuera = null; await traer(); latir(); }
 export const entrar = async (usuario, clave) => sesion((await pedir('entrar', { usuario, clave })).token), activar = async (d) => sesion((await pedir('activar', d)).token);
+export const recuperar = async (d) => sesion((await pedir('recuperar', d)).token), codigo = (actual) => pedir('codigo', { actual });
 export async function salir() { try { await pedir('salir'); } catch { /* se cierra igual aquí */ } olvidar(); fuera('entrar'); }
 export async function visitar(e) { visita = e; mem.set('visita', e); limpiar(); location.hash = 'inicio'; await traer(); }
 export async function conectar(f, alFallar) {
