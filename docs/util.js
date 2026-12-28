@@ -20,6 +20,7 @@ const TRAZO = {
   ordenes: 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7', movimientos: 'M7 20V5M3 9l4-4 4 4M17 4v15M13 15l4 4 4-4', conteo: 'M6 4h12v17H6zM9 2h6v4H9zM9 13l2 2 4-4', analisis: 'M4 20V4M4 20h16M8 16v-4M12 16V7M16 16v-6', empresa: 'M4 21V6l8-3v18M12 9h8v12M4 21h17M7.5 9h1M7.5 13h1M15.500 13h1M15.500 17h1',
   clientes: 'M8.500 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-3.500 2.500-6 6-6s6 2.500 6 6M16 4.500a3.500 3.500 0 0 1 0 6.500M17.500 14.500c2.500.600 4 2.700 4 5.500',
   vender: 'M4 4h16l-1.500 9h-13zM7 13v7h10v-7M9 17h6M9 8h6', ventas: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', negocios: 'M3 21V9l5-4 5 4v12M13 21V12h8v9M3 21h18M7 12h2M7 16h2M16.500 15.500h1',
+  ok: 'M5 13l4 4L19 7', ayuda: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.500 9.500a2.500 2.500 0 1 1 3.700 2.200c-.8.5-1.200 1-1.200 1.800M12 16.500v.500',
   mas: 'M12 5v14M5 12h14', menu: 'M4 7h16M4 12h16M4 17h16', buscar: 'M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500L20 20', x: 'M6 6l12 12M18 6L6 18',
 };
 export const icono = (n) => h`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRAZO[n]}"/></svg>`;

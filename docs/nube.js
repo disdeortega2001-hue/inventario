@@ -1,7 +1,7 @@
 /* Conexión con el servidor propio: usuario y contraseña, sin cuentas de terceros. */
-import * as M from './motor.js?v=2612281439';
-import { dePlantilla } from './escena.js?v=2612281439';
-import { API } from './config.js?v=2612281439';
+import * as M from './motor.js?v=2612281511';
+import { cfgDe } from './comercios.js?v=2612281511';
+import { API } from './config.js?v=2612281511';
 export const S = { cfg: null, prods: {}, libro: null, arch: {}, ordenes: [], conteos: [], yo: '', puede: true, costos: true, propio: true, listo: false, D: null, nombres: {}, archivos: true, fuera: null, bajar: { save: async ({ filename, data }) => { const a = document.createElement('a'), u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.href = u; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); } } };
 let docs = {}, v = 0, cb = () => {}, reloj, pidiendo = null, tk = null, visita = null, completo = false, vuelta = 0;
 const mem = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, x) => { try { x == null ? localStorage.removeItem(k) : localStorage.setItem(k, x); } catch { /* sin almacenamiento */ } } };
@@ -32,12 +32,12 @@ export async function editarCfg(fn) { for (let i = 0; i < 4; i++) { const c = st
 export const guardarDoc = (ruta, datos) => hacer('doc', { ruta, datos, modo: 'poner' }); const filas = {};
 export const cambiarDoc = (ruta, datos) => (filas[ruta] = (filas[ruta] || Promise.resolve()).catch(() => {}).then(() => hacer('doc', { ruta, datos, modo: 'cambiar' })));
 export const historial = async () => { if (!completo && S.libro.k > Object.keys(S.arch).length) await traer(true); return movs(); };
-export const empezar = (n, m, pl) => hacer('empezar', { cfg: CFG(n, m, pl) }), usuarios = () => pedir('usuarios'), usuario = (d) => hacer('usuario', d), clientes = () => pedir('clientes'), cliente = (d) => pedir('cliente', d), cambiarClave = (actual, nueva) => pedir('clave', { actual, nueva });
+export const empezar = (n, m, pl, extra = {}) => hacer('empezar', { cfg: { ...CFG(n, m, pl), ...extra } }), cargarEjemplo = (cfg, lista, id) => hacer('config', { cfg, rev: S.cfg.rev || 0 }).then(() => hacer('productos', { lista, id })), usuarios = () => pedir('usuarios'), usuario = (d) => hacer('usuario', d), clientes = () => pedir('clientes'), cliente = (d) => pedir('cliente', d), cambiarClave = (actual, nueva) => pedir('clave', { actual, nueva });
 export const urlFoto = (id) => `${API}?foto=${id}`;
 export const subir = async (b) => { const datos = await new Promise((ok, mal) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => mal(new Error('No se pudo leer la imagen.')); f.readAsDataURL(b); }); return (await pedir('foto', { datos })).id; };
 export const respaldo = async () => { await historial(); return { version: 3, fecha: new Date().toISOString(), datos: docs, ...(await pedir('copia')) }; };
 export const nombres = async () => false;
-export const CFG = (nombre, moneda, pl) => ({ nombre, moneda, prefijo: 'PRD', aviso: 15, cobertura: 30, ejemplo: false, color: 'pino', negocio: pl, logo: '', cats: [{ id: 'c1', n: 'General', c: 0 }], unis: [{ id: 'und', n: 'und', f: false }, { id: 'kg', n: 'kg', f: true }, { id: 'l', n: 'L', f: true }, { id: 'm', n: 'm', f: true }, { id: 'caja', n: 'caja', f: false }], provs: [], mots: { entrada: ['Devolución de cliente', 'Donación', 'Otra entrada'], salida: ['Venta', 'Consumo interno', 'Entrega', 'Devolución a proveedor'], merma: ['Dañado', 'Vencido', 'Robo o pérdida'], ajuste: ['Diferencia de conteo', 'Error de registro'] }, planos: [dePlantilla(pl)] });
+export const CFG = cfgDe;
 async function sesion(t) { tk = t; visita = null; mem.set('sesion', t); mem.set('visita', null); limpiar(); S.fuera = null; await traer(); latir(); }
 export const entrar = async (usuario, clave) => sesion((await pedir('entrar', { usuario, clave })).token), activar = async (d) => sesion((await pedir('activar', d)).token);
 export const recuperar = async (d) => sesion((await pedir('recuperar', d)).token), codigo = (actual) => pedir('codigo', { actual });

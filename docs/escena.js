@@ -1,7 +1,7 @@
 /* El plano de cada negocio en isométrico. Cada mueble se dibuja con la existencia real de lo que guarda. */
-import { h, nuevoId } from './util.js?v=2612281439';
-import { cant } from './motor.js?v=2612281439';
-export const COLOR = ['#dcb583', '#6fae8c', '#d9786c', '#a58bd0', '#6fb0cd', '#dba94a', '#cc84ac', '#94a1b3'];
+import { h, nuevoId } from './util.js?v=2612281511';
+import { cant } from './motor.js?v=2612281511';
+export const COLOR = ['#f7c131', '#f58a72', '#8fd3b4', '#a9c4ff', '#f3a6c4', '#7fd0e6', '#c4b2f2', '#d9c3a0'];
 /* Muebles: g = guarda productos, w/d = tamaño inicial en metros, nv = niveles. */
 export const MUEBLE = {
   estante: { n: 'Estante', g: 1, w: 2, d: 1, nv: 2, ay: 'Rack o estantería alta' }, gondola: { n: 'Góndola', g: 1, w: 2.5, d: 1, nv: 2, ay: 'Mueble bajo de tienda' }, nevera: { n: 'Nevera', g: 1, w: 1.5, d: 1, ay: 'Refrigerador o cava' },
@@ -90,6 +90,7 @@ export const PLANTILLAS = {
   panaderia: { n: 'Panadería, café o restaurante', w: 13, d: 11, i: () => [...muros(13, 11), m('zona', 'Hornos y cocina', .75, .5, 5, 3), ...serie('estante', 'I', 2, 6.5, .5, 2, 1, 2.1, 0), m('nevera', 'Cava', 11, .5, 1.5, 1), m('muro', 'Pared', .25, 4.25, 8, .25), m('mostrador', 'Vitrina 1', 1.5, 6, 3, 1), m('mostrador', 'Vitrina 2', 4.75, 6, 3, 1), m('nevera', 'Bebidas', 11.5, 3.5, 1, 2), m('gondola', 'Pan empacado', 9, 6, 2, 1, 2), m('zona', 'Mesas', 1, 8, 7, 2.5), m('puerta', 'Puerta', 9.5, 10.75, 2, .25)] },
   farmacia: { n: 'Farmacia o consultorio', w: 12, d: 10, i: () => [...muros(12, 10), ...serie('cajones', 'C', 4, 1, .5, 2, .5, 2.1, 0), m('nevera', 'Frío', 10, .5, 1.5, 1), ...serie('estante', 'E', 4, 1, 2.5, 2, .75, 2.1, 0, 3), m('mostrador', 'Mostrador', 2, 5, 6, 1), m('zona', 'Público', 1, 7, 7, 2.5), m('gondola', 'Vitrina', 9.5, 5, 1, 3, 2), m('puerta', 'Puerta', 3.5, 9.75, 2, .25)] },
   repuestos: { n: 'Repuestos, taller o ferretería', w: 15, d: 12, i: () => [...muros(15, 12), ...serie('cajones', 'T', 5, 1, .5, 2, .5, 2.1, 0), ...serie('estante', 'R', 5, 1, 2.75, 2, 1, 2.1, 0, 3), ...serie('estante', 'S', 3, 1, 5.75, 2, 1, 2.1, 0), ...serie('paleta', 'P', 2, 8.5, 5.5, 1.5, 1.5, 2, 0), m('mostrador', 'Mostrador', 2, 8.75, 5, 1), m('zona', 'Taller', 10, 8, 4.5, 3.5), m('puerta', 'Puerta', 3.5, 11.75, 2.5, .25)] },
+  boutique: { n: 'Tienda pequeña o boutique', w: 11, d: 9, i: () => [...muros(11, 9), ...serie('estante', 'E', 4, 1, .5, 2, .75, 2.2, 0, 3), ...serie('gondola', 'M', 2, 2, 3.25, 2.5, 1.25, 3.25, 0), m('gondola', 'Pared 1', .5, 2.5, .75, 3, 2), m('mostrador', 'Caja', 7.5, 5.75, 2.5, 1), m('zona', 'Entrada', 1.5, 6.25, 4.5, 2.25), m('puerta', 'Puerta', 2.5, 8.75, 2, .25)] },
   vacio: { n: 'Plano vacío', w: 12, d: 10, i: () => muros(12, 10) },
 };
 export const dePlantilla = (k, n) => { const p = PLANTILLAS[k] || PLANTILLAS.vacio; return { id: nuevoId(), n: n || 'Principal', w: p.w, d: p.d, items: p.i().map((x) => ({ id: nuevoId(), ...x })) }; };
