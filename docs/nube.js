@@ -1,7 +1,7 @@
 /* Conexión con el servidor propio: usuario y contraseña, sin cuentas de terceros. */
-import * as M from './motor.js?v=2612281428';
-import { dePlantilla } from './escena.js?v=2612281428';
-import { API } from './config.js?v=2612281428';
+import * as M from './motor.js?v=2612281439';
+import { dePlantilla } from './escena.js?v=2612281439';
+import { API } from './config.js?v=2612281439';
 export const S = { cfg: null, prods: {}, libro: null, arch: {}, ordenes: [], conteos: [], yo: '', puede: true, costos: true, propio: true, listo: false, D: null, nombres: {}, archivos: true, fuera: null, bajar: { save: async ({ filename, data }) => { const a = document.createElement('a'), u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.href = u; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); } } };
 let docs = {}, v = 0, cb = () => {}, reloj, pidiendo = null, tk = null, visita = null, completo = false, vuelta = 0;
 const mem = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, x) => { try { x == null ? localStorage.removeItem(k) : localStorage.setItem(k, x); } catch { /* sin almacenamiento */ } } };
@@ -14,7 +14,7 @@ function limpiar() { docs = {}; v = 0; completo = false; vuelta++; Object.assign
 function fuera(q) { clearTimeout(reloj); limpiar(); S.fuera = q; cb(); }
 export async function traer(todo = false) {
   while (pidiendo) await pidiendo; const mia = vuelta;
-  pidiendo = (async () => { const r = await pedir('ver', { desde: todo ? 0 : v, todo }); if (mia !== vuelta) return; const cambio = !S.listo || r.v !== v || r.docs.length || JSON.stringify(r.nombres) !== JSON.stringify(S.nombres); if (todo) completo = true; v = r.v; for (const [k, d] of r.docs) d === null ? delete docs[k] : (docs[k] = d); Object.assign(S, { yo: r.yo.id, yoNombre: r.yo.nombre, costos: r.yo.rol === 'admin', dueno: r.yo.dueno && !visita, visita: r.yo.dueno && visita, nombres: r.nombres, fuera: null }); if (r.yo.dueno && !visita) S.propia = r.yo.empresa; if (cambio) armar(); })();
+  pidiendo = (async () => { const r = await pedir('ver', { desde: todo ? 0 : v, todo }); if (mia !== vuelta) return; const cambio = !S.listo || r.v !== v || r.docs.length || JSON.stringify(r.nombres) !== JSON.stringify(S.nombres); if (todo) completo = true; v = r.v; for (const [k, d] of r.docs) d === null ? delete docs[k] : (docs[k] = d); Object.assign(S, { yo: r.yo.id, yoNombre: r.yo.nombre, costos: r.yo.rol === 'admin', rol: r.yo.rol, puede: r.yo.rol !== 'vendedor', vende: r.yo.rol !== 'almacen', dueno: r.yo.dueno && !visita, visita: r.yo.dueno && visita, nombres: r.nombres, fuera: null }); if (r.yo.dueno && !visita) S.propia = r.yo.empresa; if (cambio) armar(); })();
   try { await pidiendo; } finally { pidiendo = null; }
 }
 const grupo = (p) => Object.entries(docs).filter(([k]) => k.startsWith(`${p}/`)).map(([k, d]) => [k.slice(p.length + 1), d]);
@@ -35,12 +35,16 @@ export const historial = async () => { if (!completo && S.libro.k > Object.keys(
 export const empezar = (n, m, pl) => hacer('empezar', { cfg: CFG(n, m, pl) }), usuarios = () => pedir('usuarios'), usuario = (d) => hacer('usuario', d), clientes = () => pedir('clientes'), cliente = (d) => pedir('cliente', d), cambiarClave = (actual, nueva) => pedir('clave', { actual, nueva });
 export const urlFoto = (id) => `${API}?foto=${id}`;
 export const subir = async (b) => { const datos = await new Promise((ok, mal) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => mal(new Error('No se pudo leer la imagen.')); f.readAsDataURL(b); }); return (await pedir('foto', { datos })).id; };
-export const respaldo = async () => { await historial(); return { version: 2, fecha: new Date().toISOString(), datos: docs }; };
+export const respaldo = async () => { await historial(); return { version: 3, fecha: new Date().toISOString(), datos: docs, ...(await pedir('copia')) }; };
 export const nombres = async () => false;
 export const CFG = (nombre, moneda, pl) => ({ nombre, moneda, prefijo: 'PRD', aviso: 15, cobertura: 30, ejemplo: false, color: 'pino', negocio: pl, logo: '', cats: [{ id: 'c1', n: 'General', c: 0 }], unis: [{ id: 'und', n: 'und', f: false }, { id: 'kg', n: 'kg', f: true }, { id: 'l', n: 'L', f: true }, { id: 'm', n: 'm', f: true }, { id: 'caja', n: 'caja', f: false }], provs: [], mots: { entrada: ['Devolución de cliente', 'Donación', 'Otra entrada'], salida: ['Venta', 'Consumo interno', 'Entrega', 'Devolución a proveedor'], merma: ['Dañado', 'Vencido', 'Robo o pérdida'], ajuste: ['Diferencia de conteo', 'Error de registro'] }, planos: [dePlantilla(pl)] });
 async function sesion(t) { tk = t; visita = null; mem.set('sesion', t); mem.set('visita', null); limpiar(); S.fuera = null; await traer(); latir(); }
 export const entrar = async (usuario, clave) => sesion((await pedir('entrar', { usuario, clave })).token), activar = async (d) => sesion((await pedir('activar', d)).token);
 export const recuperar = async (d) => sesion((await pedir('recuperar', d)).token), codigo = (actual) => pedir('codigo', { actual });
+export const venderVenta = (d) => hacer('vender', d), anularVenta = (id, mo) => hacer('anularVenta', { id, mo }), ventas = (d) => pedir('ventas', d), venta = (id) => pedir('venta', { id }), resumen = (d) => pedir('resumen', d);
+export const compradores = () => pedir('compradores'), comprador = (d) => pedir('comprador', d), abonar = (d) => pedir('abonar', d), abonos = (comprador) => pedir('abonos', { comprador }), anularAbono = (op) => pedir('anularAbono', { op });
+export const caja = async () => (await pedir('caja')) || null, cajas = () => pedir('cajas'), abrirCaja = (id, fondo) => pedir('abrirCaja', { id, fondo }), moverCaja = (d) => pedir('moverCaja', d), cerrarCaja = (d) => pedir('cerrarCaja', d);
+export const respaldos = () => pedir('respaldos'), respaldar = () => pedir('respaldar'), restaurar = (id) => hacer('restaurar', { id });
 export async function salir() { try { await pedir('salir'); } catch { /* se cierra igual aquí */ } olvidar(); fuera('entrar'); }
 export async function visitar(e) { visita = e; mem.set('visita', e); limpiar(); location.hash = 'inicio'; await traer(); }
 export async function conectar(f, alFallar) {

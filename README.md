@@ -1,6 +1,6 @@
 # Inventario
 
-Sistema de inventario en línea para varios clientes: plano editable del negocio, predicción de agotamiento, órdenes de compra, conteos y análisis.
+Sistema de inventario en línea para varios clientes: plano editable, ventas y cotizaciones, clientes y crédito, caja, predicción de agotamiento, órdenes de compra, conteos y análisis.
 
 - `docs/`: pantallas publicadas con GitHub Pages.
 - `pagina/` y `cliente/`: código de las pantallas. `./armar.sh <dirección de la API>` las une en `web/`.
