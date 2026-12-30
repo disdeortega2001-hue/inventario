@@ -1,6 +1,6 @@
 /* Editor de planos: se arma arrastrando muebles sobre una cuadrícula en metros. */
-import { h, poner, $, $$, nuevoId, icono, avisar, ventana, plural, achicar, ops } from './util.js?v=2612281511';
-import { MUEBLE, PLANTILLAS, dePlantilla, escena } from './escena.js?v=2612281511';
+import { h, poner, $, $$, nuevoId, icono, avisar, ventana, plural, achicar, ops } from './util.js?v=2612301423';
+import { MUEBLE, PLANTILLAS, dePlantilla, escena } from './escena.js?v=2612301423';
 const P = 40, red = (v) => Math.round(v * 4) / 4, lim = (v, a, b) => Math.max(a, Math.min(b, v)), choca = (a, b) => a.x < b.x + b.w - .01 && b.x < a.x + a.w - .01 && a.y < b.y + b.d - .01 && b.y < a.y + a.d - .01, solido = (m) => m.t !== 'zona' && m.t !== 'puerta';
 /* guardar(planos) → promesa. subir(blob) → id de imagen, o null si no hay imágenes. */
 export function editorPlano({ planos, en, acento, usos, guardar, subir, urlFoto, cerrar }) {

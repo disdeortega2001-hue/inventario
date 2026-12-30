@@ -9,13 +9,21 @@ async function pedir(a, d = {}) {
   let r; try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tk ? { Authorization: `Bearer ${tk}` } : {}), ...(visita ? { 'x-empresa': visita } : {}) }, body: JSON.stringify({ a, ...d }) }); } catch { throw new Error('No hay conexión. No se guardó nada; revisa tu internet e intenta de nuevo.'); }
   const j = await r.json().catch(() => ({})); if (r.status === 401 && tk && a !== 'entrar' && a !== 'recuperar') { olvidar(); fuera('entrar'); } if (!r.ok) { const e = new Error(j.error || 'No se pudo completar.'); e.estado = r.status; throw e; } return j.r;
 }
-function olvidar() { tk = null; visita = null; mem.set('sesion', null); mem.set('visita', null); }
-function limpiar() { docs = {}; v = 0; completo = false; vuelta++; Object.assign(S, { listo: false, cfg: null, libro: null, prods: {}, arch: {}, ordenes: [], conteos: [], nombres: {}, D: null }); }
+/* El catálogo se guarda en este equipo mientras la sesión esté abierta: al volver a entrar solo se piden los cambios. */
+const llave = () => `${tk}|${visita || ''}`;
+const base = () => new Promise((ok, mal) => { const r = indexedDB.open('inventario', 1); r.onupgradeneeded = () => r.result.createObjectStore('copia'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
+async function enBase(modo, fn) { try { const b = await base(); return await new Promise((ok, mal) => { const t = b.transaction('copia', modo), r = fn(t.objectStore('copia')); t.oncomplete = () => { b.close(); ok(r.result); }; t.onerror = t.onabort = () => { b.close(); mal(t.error); }; }); } catch { return null; } }
+let porGuardar;
+const recordar = () => { clearTimeout(porGuardar); const k = llave(); porGuardar = setTimeout(() => { if (tk && S.listo && k === llave()) enBase('readwrite', (a) => a.put({ k, v, rol: S.rol, docs }, 'actual')); }, 1500); };
+async function recuperarCopia() { const c = await enBase('readonly', (a) => a.get('actual')); if (c?.k === llave() && !S.listo) { docs = c.docs; v = c.v; S.rol = c.rol; } }
+function olvidar() { clearTimeout(porGuardar); enBase('readwrite', (a) => a.clear()); tk = null; visita = null; mem.set('sesion', null); mem.set('visita', null); }
+function limpiar() { docs = {}; v = 0; completo = false; vuelta++; Object.assign(S, { rol: undefined, listo: false, cfg: null, libro: null, prods: {}, arch: {}, ordenes: [], conteos: [], nombres: {}, D: null }); }
 function fuera(q) { clearTimeout(reloj); limpiar(); S.fuera = q; cb(); }
 export async function traer(todo = false) {
-  while (pidiendo) await pidiendo; const mia = vuelta;
-  pidiendo = (async () => { const r = await pedir('ver', { desde: todo ? 0 : v, todo }); if (mia !== vuelta) return; const cambio = !S.listo || r.v !== v || r.docs.length || JSON.stringify(r.nombres) !== JSON.stringify(S.nombres); if (todo) completo = true; v = r.v; for (const [k, d] of r.docs) d === null ? delete docs[k] : (docs[k] = d); Object.assign(S, { yo: r.yo.id, yoNombre: r.yo.nombre, costos: r.yo.rol === 'admin', rol: r.yo.rol, puede: r.yo.rol !== 'vendedor', vende: r.yo.rol !== 'almacen', dueno: r.yo.dueno && !visita, visita: r.yo.dueno && visita, nombres: r.nombres, fuera: null }); if (r.yo.dueno && !visita) S.propia = r.yo.empresa; if (cambio) armar(); })();
+  while (pidiendo) await pidiendo; const mia = vuelta; let otra = false;
+  pidiendo = (async () => { const r = await pedir('ver', { desde: todo ? 0 : v, todo }); if (mia !== vuelta) return; if (!todo && v && (r.v < v || (S.rol && S.rol !== r.yo.rol))) { docs = {}; v = 0; S.rol = undefined; otra = true; return; } const cambio = !S.listo || r.v !== v || r.docs.length || JSON.stringify(r.nombres) !== JSON.stringify(S.nombres); if (todo) completo = true; v = r.v; for (const [k, d] of r.docs) d === null ? delete docs[k] : (docs[k] = d); Object.assign(S, { yo: r.yo.id, yoNombre: r.yo.nombre, costos: r.yo.rol === 'admin', rol: r.yo.rol, puede: r.yo.rol !== 'vendedor', vende: r.yo.rol !== 'almacen', dueno: r.yo.dueno && !visita, visita: r.yo.dueno && visita, nombres: r.nombres, fuera: null }); if (r.yo.dueno && !visita) S.propia = r.yo.empresa; if (cambio) { armar(); recordar(); } })();
   try { await pidiendo; } finally { pidiendo = null; }
+  if (otra) await traer(todo); // Otro permiso o una copia restaurada: se pide todo de nuevo.
 }
 const grupo = (p) => Object.entries(docs).filter(([k]) => k.startsWith(`${p}/`)).map(([k, d]) => [k.slice(p.length + 1), d]);
 export const movs = () => { const m = new Map(); for (const [, a] of grupo('archivo').sort((a, b) => (a[0] < b[0] ? -1 : 1))) for (const x of a.m) m.set(x.i, x); for (const x of S.libro?.m || []) m.set(x.i, x); return [...m.values()].sort((a, b) => a.i - b.i); };
@@ -46,9 +54,9 @@ export const compradores = () => pedir('compradores'), comprador = (d) => pedir(
 export const caja = async () => (await pedir('caja')) || null, cajas = () => pedir('cajas'), abrirCaja = (id, fondo) => pedir('abrirCaja', { id, fondo }), moverCaja = (d) => pedir('moverCaja', d), cerrarCaja = (d) => pedir('cerrarCaja', d);
 export const respaldos = () => pedir('respaldos'), respaldar = () => pedir('respaldar'), restaurar = (id) => hacer('restaurar', { id });
 export async function salir() { try { await pedir('salir'); } catch { /* se cierra igual aquí */ } olvidar(); fuera('entrar'); }
-export async function visitar(e) { visita = e; mem.set('visita', e); limpiar(); location.hash = 'inicio'; await traer(); }
+export async function visitar(e) { visita = e; mem.set('visita', e); limpiar(); location.hash = ''; await traer(); }
 export async function conectar(f, alFallar) {
   cb = f; tk = mem.get('sesion'); visita = mem.get('visita');
-  try { if (tk) { await traer(); latir(); } else fuera((await pedir('estado')).configurado ? 'entrar' : 'activar'); } catch (e) { if (S.fuera) return; if (e.estado === 404 || e.estado === 403) { olvidar(); return fuera('entrar'); } alFallar(e.message, true); setTimeout(() => conectar(f, alFallar), 5000); }
+  try { if (tk) { await recuperarCopia(); await traer(); latir(); } else fuera((await pedir('estado')).configurado ? 'entrar' : 'activar'); } catch (e) { if (S.fuera) return; if (e.estado === 404 || e.estado === 403) { olvidar(); return fuera('entrar'); } alFallar(e.message, true); setTimeout(() => conectar(f, alFallar), 5000); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && tk && S.listo) traer().catch(() => {}); });
 }

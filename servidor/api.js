@@ -3,6 +3,7 @@
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import * as M from './motor.js';
+import { leerFicha, validarCampos, indiceDeCodigos } from './ficha.js';
 import { acciones, diario, respaldar, vaciar, validarVentas } from './ventas.js';
 const falla = (t, s = 400) => { const e = new M.Aviso(t); e.estado = s; throw e; };
 const sha = (t) => createHash('sha256').update(t).digest('hex');
@@ -25,7 +26,8 @@ export function crearApi(sql) {
       const D = {
         leer: async (r) => (await t`select datos from inventario.docs where empresa_id = ${emp} and ruta = ${r}`)[0]?.datos ?? null,
         listar: async (p) => Object.fromEntries((await t`select ruta, datos from inventario.docs where empresa_id = ${emp} and starts_with(ruta, ${p + '/'}) and datos is not null order by ruta`).map((x) => [x.ruta.slice(p.length + 1), x.datos])),
-        poner: async (r, d) => { if (d && JSON.stringify(d).length > 900000) falla('Este registro es demasiado grande. Divídelo en partes.'); toco = true; await t`insert into inventario.docs (empresa_id, ruta, datos, v) values (${emp}, ${r}, ${d === null ? null : t.json(d)}, ${v}) on conflict (empresa_id, ruta) do update set datos = excluded.datos, v = excluded.v`; },
+        algunos: async (p, ids) => Object.fromEntries((await t`select ruta, datos from inventario.docs where empresa_id = ${emp} and ruta in ${t(ids.map((i) => `${p}/${i}`))} and datos is not null`).map((x) => [x.ruta.slice(p.length + 1), x.datos])),
+        poner: async (r, d) => { if (d && JSON.stringify(d).length > (r === 'libro/actual' ? 8e6 : 900000)) falla('Este registro es demasiado grande. Divídelo en partes.'); toco = true; await t`insert into inventario.docs (empresa_id, ruta, datos, v) values (${emp}, ${r}, ${d === null ? null : t.json(d)}, ${v}) on conflict (empresa_id, ruta) do update set datos = excluded.datos, v = excluded.v`; },
         t,
       };
       if (cargar) { D.cfg = await D.leer('config/empresa'); D.prods = await D.listar('productos'); }
@@ -34,7 +36,7 @@ export function crearApi(sql) {
   }
   const limpiar = (ruta, d, rol) => { // El almacenista no recibe costos ni compras.
     if (!d || rol === 'admin') return d; if (ruta.startsWith('ordenes/')) return null; const mv = (m) => m.filter((x) => x.t !== 'costo').map(({ c, fa, pr, ...x }) => (x.t === 'compra' ? { ...x, mo: 'Compra' } : x));
-    if (ruta === 'libro/actual') return { ...d, ex: Object.fromEntries(Object.entries(d.ex).map(([k, e]) => [k, { ...e, c: null }])), m: mv(d.m) }; if (ruta.startsWith('archivo/')) return { m: mv(d.m) }; if (ruta === 'config/empresa') return { ...d, provs: [] }; return d;
+    if (ruta === 'libro/actual') return { ...d, ex: Object.fromEntries(Object.entries(d.ex).map(([k, e]) => [k, { ...e, c: null }])), m: mv(d.m) }; if (ruta.startsWith('archivo/')) return { m: mv(d.m) }; if (ruta === 'config/empresa') return { ...d, provs: [] }; if (ruta.startsWith('productos/')) return { ...d, nota: '' }; return d;
   };
   async function novedades(emp, desde, rol, todo) {
     const [e] = await sql`select v from inventario.empresas where id = ${emp}`, f = desde > 0 ? await sql`select ruta, datos from inventario.docs where empresa_id = ${emp} and v > ${desde} and v <= ${e.v}` : todo ? await sql`select ruta, datos from inventario.docs where empresa_id = ${emp} and datos is not null` : await sql`select ruta, datos from inventario.docs where empresa_id = ${emp} and datos is not null and ruta not like 'archivo/%' union all (select ruta, datos from inventario.docs where empresa_id = ${emp} and ruta like 'archivo/%' order by ruta desc limit 40)`;
@@ -56,7 +58,7 @@ export function crearApi(sql) {
     for (const p of c.provs) if (!Number.isFinite(p.plazo) || p.plazo < 0 || p.plazo > 365) falla('Los días de entrega deben estar entre 0 y 365.');
     for (const k of ['aviso', 'cobertura']) if (!Number.isInteger(c[k]) || c[k] < 1 || c[k] > 365) falla('Los días deben estar entre 1 y 365.');
     if (!/^[A-Z0-9]{1,6}$/.test(c.prefijo || '')) falla('Prefijo: usa solo letras y números.'); for (const k of ['entrada', 'salida', 'merma', 'ajuste']) if (!Array.isArray(c.mots?.[k]) || !c.mots[k].length || c.mots[k].some((x) => typeof x !== 'string' || x.length > 80)) falla('Los motivos tienen datos inválidos.');
-    validarVentas(c.ven, falla); tx(c.nombre, 'Nombre', 60); tx(c.moneda, 'Moneda', 5); return c;
+    validarVentas(c.ven, falla); validarCampos(c.campos, falla); tx(c.nombre, 'Nombre', 60); tx(c.moneda, 'Moneda', 5); return c;
   }
 
   const CA = ['admin', 'almacen'];
@@ -100,10 +102,10 @@ export function crearApi(sql) {
       await libro(D, (L) => { const T = new Map([...H, ...L.m].map((m) => [m.i, m])); for (const i of ids) { const m = T.get(i); if (m?.op.startsWith('ven-')) falla('Esto salió con una venta. Anúlala desde Ventas.', 409); if (m && y.rol !== 'admin' && (m.u !== y.id || m.t === 'compra')) falla('Solo un administrador puede anular eso.', 403); if (m?.oc) oc.add(m.oc); } return M.anular(L, P, [...T.values()], { id: esId(d.id), ids, mo: tx(d.mo, 'Motivo', 80), u: y.id, f: new Date().toISOString() }); });
       for (const o of oc) { const x = await D.leer(`ordenes/${o}`); if (x) await D.poner(`ordenes/${o}`, { ...x, estado: 'cancelada' }); } })],
     productos: ['admin', async (y, d) => cambiar(y.empresa, async (D) => {
-      if (!Array.isArray(d.lista) || !d.lista.length || d.lista.length > 300) falla('Envía entre 1 y 300 productos.'); const cfg = await D.leer('config/empresa'), T = await D.listar('productos'), pre = `${cfg.prefijo}-`, sale = []; let n = Math.max(0, ...Object.values(T).map((p) => (p.cod.startsWith(pre) ? parseInt(p.cod.slice(pre.length), 10) || 0 : 0))) + 1, ex = (await D.leer('libro/actual'))?.ex || {};
+      if (!Array.isArray(d.lista) || !d.lista.length || d.lista.length > 300) falla('Envía entre 1 y 300 productos.'); const cfg = await D.leer('config/empresa'), T = await D.listar('productos'), pre = `${cfg.prefijo}-`, sale = []; let n = Math.max(0, ...Object.values(T).map((p) => (p.cod.startsWith(pre) ? parseInt(p.cod.slice(pre.length), 10) || 0 : 0))) + 1, ex = (await D.leer('libro/actual'))?.ex || {}; const codigos = indiceDeCodigos(T);
       for (const x of d.lista) { esId(x.id); const q = obj(x.d), u = cfg.unis.find((z) => z.id === q.uni) || falla('Elige una unidad.'); if (!cfg.cats.some((z) => z.id === q.cat)) falla('Elige una categoría.'); if (!(Number.isInteger(q.min) && q.min >= 0) || !(q.pre === null || (Number.isInteger(q.pre) && q.pre >= 0))) falla('El mínimo y el precio no pueden ser negativos.'); if (!(q.may == null || (Number.isInteger(q.may) && q.may >= 0))) falla('El precio al mayor no puede ser negativo.');
-        const p = { nom: tx(q.nom, 'Nombre', 100), cat: q.cat, uni: q.uni, pre: q.pre, may: q.may ?? null, exe: !!q.exe, min: q.min, ven: !!q.ven, ubi: q.ubi ? esId(q.ubi) : '', prov: q.prov ? esId(q.prov) : '', bar: tx(q.bar, 'Código de barras', 60, false), act: !!q.act, foto: q.foto ? esId(q.foto) : '', cod: T[x.id]?.cod || `${pre}${String(n++).padStart(4, '0')}` }, s = ex[x.id]?.s || 0;
-        if (!p.act && s) falla('Deja la existencia en cero antes de desactivarlo.'); if (!u.f && s % 1000) falla('La existencia tiene decimales y esa unidad no los admite.'); if (p.bar && Object.entries(T).some(([i, z]) => i !== x.id && z.bar === p.bar)) falla(`${p.nom}: otro producto ya usa ese código de barras.`); T[x.id] = p; await D.poner(`productos/${x.id}`, p); sale.push(p.cod); }
+        const p = { nom: tx(q.nom, 'Nombre', 100), cat: q.cat, uni: q.uni, pre: q.pre, may: q.may ?? null, exe: !!q.exe, min: q.min, ven: !!q.ven, ubi: q.ubi ? esId(q.ubi) : '', prov: q.prov ? esId(q.prov) : '', bar: tx(q.bar, 'Código de barras', 60, false), act: !!q.act, ...leerFicha(q, T[x.id], { falla, tx }), cod: T[x.id]?.cod || `${pre}${String(n++).padStart(4, '0')}` }, s = ex[x.id]?.s || 0;
+        if (!p.act && s) falla('Deja la existencia en cero antes de desactivarlo.'); if (!u.f && s % 1000) falla('La existencia tiene decimales y esa unidad no los admite.'); for (const c of [p.bar, ...p.bars]) if (c) { const otro = codigos.get(c); if (otro && otro !== x.id) falla(`${p.nom}: el código ${c} ya lo usa ${T[otro].nom}.`); codigos.set(c, x.id); } T[x.id] = p; await D.poner(`productos/${x.id}`, p); sale.push(p.cod); }
       const P = reglas(cfg, T), base = { u: y.id, f: new Date().toISOString() }, cs = d.lista.filter((x) => x.costo !== undefined).map((x) => ({ p: x.id, c: x.costo === null ? null : Number.isInteger(x.costo) ? x.costo : falla('El costo no es válido.') })), is = d.lista.filter((x) => x.inicial).map((x) => ({ p: x.id, q: x.inicial.q, vence: x.inicial.vence })); esId(d.id);
       if (cs.length || is.length) await libro(D, (L) => { if (cs.length) L = M.aplicar(L, { ...P, ...Object.fromEntries(cs.map((c) => [c.p, { ...P[c.p], act: true }])) }, { ...base, id: `${d.id}-c`, tipo: 'costo', mo: 'Costo escrito a mano', lineas: cs }); if (is.length) L = M.aplicar(L, P, { ...base, id: `${d.id}-i`, tipo: 'entrada', mo: 'Existencia inicial', lineas: is }); return L; }); return sale;
     })],

@@ -36,7 +36,7 @@ export function acciones({ sql, cambiar, libro, reglas, hist, falla, tx, esId, U
   return {
     vender: [SV, async (y, d) => cambiar(y.empresa, async (D) => {
       const t = D.t, id = esId(d.id), tipo = d.tipo === 'cotizacion' ? 'cotizacion' : 'venta', [ya] = await t`select id, num from inventario.ventas where empresa_id = ${y.empresa} and id = ${id}`; if (ya) return ya;
-      const cfg = await D.leer('config/empresa'), V = ventasDe(cfg), P = await D.listar('productos'), tasa = V.m2?.tasa ?? null; if (!Array.isArray(d.lineas) || !d.lineas.length || d.lineas.length > 200) falla('Agrega al menos un producto.');
+      const cfg = await D.leer('config/empresa'), V = ventasDe(cfg), tasa = V.m2?.tasa ?? null; if (!Array.isArray(d.lineas) || !d.lineas.length || d.lineas.length > 200) falla('Agrega al menos un producto.'); const P = await D.algunos('productos', [...new Set(d.lineas.map((l) => esId(l?.p)))]);
       const desc = Number(d.desc || 0), topes = [desc]; let C = null; if (d.comprador) { [C] = await t`select * from inventario.compradores where empresa_id = ${y.empresa} and id = ${esId(d.comprador)} and activo`; if (!C) falla('Ese cliente ya no está disponible.'); }
       const L = d.lineas.map((l) => {
         const p = Object.hasOwn(P, l.p) ? P[l.p] : falla('Uno de los productos ya no existe.'); if (!p.act) falla(`${p.nom} está desactivado.`); const u = cfg.unis.find((x) => x.id === p.uni), q = M.entero(l.q, 1000, p.nom, u?.f ? 3 : 0), de = Number(l.de || 0); if (q <= 0) falla(`${p.nom}: la cantidad debe ser mayor que cero.`); topes.push(de);
