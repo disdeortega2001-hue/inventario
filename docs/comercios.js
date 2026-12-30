@@ -1,6 +1,6 @@
 /* Tipos de comercio: qué vende cada uno, cómo se ve su mercancía, su plano y qué funciones necesita. */
-import { dePlantilla } from './escena.js?v=2612301423';
-import { limpio } from './util.js?v=2612301423';
+import { dePlantilla } from './escena.js?v=2612301425';
+import { limpio } from './util.js?v=2612301425';
 
 /* Funciones que se encienden o apagan. Apagar una solo la esconde: no borra nada. */
 export const USOS = {

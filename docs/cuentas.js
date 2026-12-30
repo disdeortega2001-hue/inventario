@@ -1,6 +1,6 @@
 /* Cuentas: cuánto entró, cuánto queda y quién debe. */
-import { h, poner, $, nf, avisar, plural } from './util.js?v=2612301423';
-import { cant } from './motor.js?v=2612301423';
+import { h, poner, $, nf, avisar, plural } from './util.js?v=2612301425';
+import { cant } from './motor.js?v=2612301425';
 
 const DIAS = 7;
 const CORTOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];

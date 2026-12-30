@@ -1,7 +1,7 @@
 /* Conexión con el servidor propio: usuario y contraseña, sin cuentas de terceros. */
-import * as M from './motor.js?v=2612301423';
-import { cfgDe } from './comercios.js?v=2612301423';
-import { API } from './config.js?v=2612301423';
+import * as M from './motor.js?v=2612301425';
+import { cfgDe } from './comercios.js?v=2612301425';
+import { API } from './config.js?v=2612301425';
 export const S = { cfg: null, prods: {}, libro: null, arch: {}, ordenes: [], conteos: [], yo: '', puede: true, costos: true, propio: true, listo: false, D: null, nombres: {}, archivos: true, fuera: null, bajar: { save: async ({ filename, data }) => { const a = document.createElement('a'), u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.href = u; a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); } } };
 let docs = {}, v = 0, cb = () => {}, reloj, pidiendo = null, tk = null, visita = null, completo = false, vuelta = 0;
 const mem = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, x) => { try { x == null ? localStorage.removeItem(k) : localStorage.setItem(k, x); } catch { /* sin almacenamiento */ } } };

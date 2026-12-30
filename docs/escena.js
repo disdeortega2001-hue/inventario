@@ -1,6 +1,6 @@
 /* El plano de cada negocio en isométrico. Cada mueble se dibuja con la existencia real de lo que guarda. */
-import { h, nuevoId } from './util.js?v=2612301423';
-import { cant } from './motor.js?v=2612301423';
+import { h, nuevoId } from './util.js?v=2612301425';
+import { cant } from './motor.js?v=2612301425';
 export const COLOR = ['#f7c131', '#f58a72', '#8fd3b4', '#a9c4ff', '#f3a6c4', '#7fd0e6', '#c4b2f2', '#d9c3a0'];
 /* Muebles: g = guarda productos, w/d = tamaño inicial en metros, nv = niveles. */
 export const MUEBLE = {

@@ -188,3 +188,4 @@ dialog.lado.ancho{width:min(720px,100vw)}.sinfoto{width:100%;border:0;background
 .carga{background:#fff}.carga p{font:400 32px/1.2 Marcador,cursive;max-width:20em}
 .im:has(.letrero)+.pie{align-items:flex-start}.im:has(.letrero)+.pie .nm{padding-top:20px}.art[data-m] .im:has(.letrero)+.pie .nm{padding-top:0}.sello{box-shadow:0 0 0 3px #fff}.letrero{hyphens:auto}.art[data-m] .letrero.medio{font-size:23px}
 @media(max-width:900px){.im:has(.letrero)+.pie .nm{padding-top:16px}.art[data-m] .letrero.medio{font-size:19px}}
+.ln>:nth-child(2){justify-self:end}

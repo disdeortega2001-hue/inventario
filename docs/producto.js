@@ -1,7 +1,7 @@
 /* Un producto: crearlo, editarlo y ver todo lo que se sabe de él. */
-import { h, poner, $, $$, nuevoId, nf, fecha, diaT, faltan, limpio, avisar, ventana, ops, icono } from './util.js?v=2612301423';
-import { preparar, quitarFondo, desdeDireccion } from './foto.js?v=2612301423';
-import * as M from './motor.js?v=2612301423';
+import { h, poner, $, $$, nuevoId, nf, fecha, diaT, faltan, limpio, avisar, ventana, ops, icono } from './util.js?v=2612301425';
+import { preparar, quitarFondo, desdeDireccion } from './foto.js?v=2612301425';
+import * as M from './motor.js?v=2612301425';
 
 const MAX_FOTOS = 6;
 const TIPOS = { texto: 'Texto', numero: 'Número', fecha: 'Fecha', si: 'Sí o no', lista: 'Lista para elegir' };

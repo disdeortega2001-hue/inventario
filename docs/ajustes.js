@@ -1,8 +1,8 @@
 /* Ajustes, ayuda y puesta en marcha. */
-import { h, poner, $, nuevoId, hoy, avisar, ventana, plural } from './util.js?v=2612301423';
-import { COMERCIOS, USOS, adaptar } from './comercios.js?v=2612301423';
-import { COLOR } from './escena.js?v=2612301423';
-import * as M from './motor.js?v=2612301423';
+import { h, poner, $, nuevoId, hoy, avisar, ventana, plural } from './util.js?v=2612301425';
+import { COMERCIOS, USOS, adaptar } from './comercios.js?v=2612301425';
+import { COLOR } from './escena.js?v=2612301425';
+import * as M from './motor.js?v=2612301425';
 
 const QUE = {
   movimientos: 'Todo lo que entró y salió, y quién lo hizo', conteo: 'Compara lo que hay de verdad con el sistema', reponer: 'Qué conviene pedir y qué viene en camino', almacen: 'Dónde está cada producto',

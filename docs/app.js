@@ -1,16 +1,16 @@
-import * as M from './motor.js?v=2612301423';
-import * as N from './nube.js?v=2612301423';
-import { S } from './nube.js?v=2612301423';
-import { h, poner, $, $$, nuevoId, nf, hoy, fecha, hora, limpio, plural, icono, avisar, datos, enviar, ventana, ops, etiquetas, excel, achicar } from './util.js?v=2612301423';
-import { escena, estantes, COLOR, MUEBLE } from './escena.js?v=2612301423';
-import { editorPlano } from './plano.js?v=2612301423';
-import { camposDe } from './comercios.js?v=2612301423';
-import { crearCatalogo } from './catalogo.js?v=2612301423';
-import { crearProducto } from './producto.js?v=2612301423';
-import { crearMercancia } from './mercancia.js?v=2612301423';
-import { crearCuentas } from './cuentas.js?v=2612301423';
-import { crearAjustes, tipos } from './ajustes.js?v=2612301423';
-import { crearVentas } from './ventas.js?v=2612301423';
+import * as M from './motor.js?v=2612301425';
+import * as N from './nube.js?v=2612301425';
+import { S } from './nube.js?v=2612301425';
+import { h, poner, $, $$, nuevoId, nf, hoy, fecha, hora, limpio, plural, icono, avisar, datos, enviar, ventana, ops, etiquetas, excel, achicar } from './util.js?v=2612301425';
+import { escena, estantes, COLOR, MUEBLE } from './escena.js?v=2612301425';
+import { editorPlano } from './plano.js?v=2612301425';
+import { camposDe } from './comercios.js?v=2612301425';
+import { crearCatalogo } from './catalogo.js?v=2612301425';
+import { crearProducto } from './producto.js?v=2612301425';
+import { crearMercancia } from './mercancia.js?v=2612301425';
+import { crearCuentas } from './cuentas.js?v=2612301425';
+import { crearAjustes, tipos } from './ajustes.js?v=2612301425';
+import { crearVentas } from './ventas.js?v=2612301425';
 
 /* ---------- Atajos de lectura ---------- */
 const cant = M.cant, n2 = nf(2, 2), n4 = nf(4, 2), n0 = nf(0);

@@ -1,6 +1,6 @@
 /* Mercancía: todo lo que hay, con su foto y cuánto queda. */
-import { h, poner, $, plural, limpio } from './util.js?v=2612301423';
-import * as M from './motor.js?v=2612301423';
+import { h, poner, $, plural, limpio } from './util.js?v=2612301425';
+import * as M from './motor.js?v=2612301425';
 
 const POR_PAGINA = 47;
 const ORDEN = { agotado: 0, bajo: 1, pronto: 2, bien: 3 };

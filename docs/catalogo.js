@@ -1,6 +1,6 @@
 /* Cómo se ve un producto en cualquier pantalla: su foto, o un letrero con su nombre si todavía no tiene. */
-import { h, nf } from './util.js?v=2612301423';
-import { COLOR } from './escena.js?v=2612301423';
+import { h, nf } from './util.js?v=2612301425';
+import { COLOR } from './escena.js?v=2612301425';
 
 export function crearCatalogo({ N, S, cat }) {
   const fondo = (p) => COLOR[(cat(p)?.c || 0) % COLOR.length];

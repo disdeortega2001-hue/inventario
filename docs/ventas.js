@@ -1,7 +1,7 @@
 /* Mostrador, ventas, clientes y caja. */
-import { h, poner, $, $$, nuevoId, nf, hoy, fecha, hora, diaT, limpio, plural, icono, avisar, ventana, ops, excel } from './util.js?v=2612301423';
-import { ventasDe, calcular, repartir, aM2 } from './calculo.js?v=2612301423';
-import { cant } from './motor.js?v=2612301423';
+import { h, poner, $, $$, nuevoId, nf, hoy, fecha, hora, diaT, limpio, plural, icono, avisar, ventana, ops, excel } from './util.js?v=2612301425';
+import { ventasDe, calcular, repartir, aM2 } from './calculo.js?v=2612301425';
+import { cant } from './motor.js?v=2612301425';
 
 export function crearVentas(X) {
   const { usa, N, S, R, uni, buscar, mini, monto, cab, nada, vivos, bajar, ir } = X, n2 = nf(2, 2), ad = () => S.rol === 'admin';
